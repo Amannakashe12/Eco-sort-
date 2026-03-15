@@ -1,0 +1,5 @@
+{
+  "name": "EcoSort",
+  "description": "A modern waste management and recycling rewards application.",
+  "requestFramePermissions": ["camera", "geolocation"]
+}

@@ -1,0 +1,91 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile and statistics",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "points": { "type": "number" },
+        "recycledItems": { "type": "number" },
+        "ecoScore": { "type": "number" },
+        "totalCarbonSaved": { "type": "number" },
+        "achievements": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "dailyChallenge": {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string" },
+            "target": { "type": "number" },
+            "current": { "type": "number" },
+            "lastReset": { "type": "string", "format": "date" },
+            "completed": { "type": "boolean" }
+          }
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "points", "recycledItems", "ecoScore", "totalCarbonSaved"]
+    },
+    "WasteScan": {
+      "title": "WasteScan",
+      "description": "Record of a waste scan and disposal",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "wasteType": { "type": "string", "enum": ["plastic", "paper", "glass", "metal", "organic"] },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "imageUrl": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "verified", "rejected"] },
+        "pointsEarned": { "type": "number" },
+        "binId": { "type": "string" }
+      },
+      "required": ["userId", "wasteType", "timestamp", "status"]
+    },
+    "Bin": {
+      "title": "Bin",
+      "description": "Recycling bin location",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["plastic", "paper", "glass", "metal", "organic"] },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "address": { "type": "string" }
+      },
+      "required": ["type", "lat", "lng"]
+    },
+    "Reward": {
+      "title": "Reward",
+      "description": "Available rewards in the store",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "cost": { "type": "number" },
+        "type": { "type": "string", "enum": ["coupon", "giftcard", "badge"] },
+        "imageUrl": { "type": "string" }
+      },
+      "required": ["title", "cost", "type"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "User",
+      "description": "User profiles"
+    },
+    "wasteScans/{scanId}": {
+      "schema": "WasteScan",
+      "description": "Waste scanning history"
+    },
+    "bins/{binId}": {
+      "schema": "Bin",
+      "description": "Recycling bin locations"
+    },
+    "rewards/{rewardId}": {
+      "schema": "Reward",
+      "description": "Reward items"
+    }
+  }
+}

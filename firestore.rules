@@ -1,0 +1,109 @@
+// Assumed Data Model
+// ===============================================================
+// Collection: users
+// Document ID: {userId}
+// Fields:
+//   - name: string (required)
+//   - email: string (required, email format)
+//   - points: number (required)
+//   - recycledItems: number (required)
+//   - ecoScore: number (required)
+//   - achievements: list (optional)
+//   - createdAt: string (required, date-time)
+//
+// Collection: wasteScans
+// Document ID: {scanId}
+// Fields:
+//   - userId: string (required)
+//   - wasteType: string (required, enum: plastic, paper, glass, metal, organic)
+//   - timestamp: string (required, date-time)
+//   - imageUrl: string (optional)
+//   - status: string (required, enum: pending, verified, rejected)
+//   - pointsEarned: number (optional)
+//   - binId: string (optional)
+//
+// Collection: bins
+// Document ID: {binId}
+// Fields:
+//   - type: string (required, enum: plastic, paper, glass, metal, organic)
+//   - lat: number (required)
+//   - lng: number (required)
+//   - address: string (optional)
+//
+// Collection: rewards
+// Document ID: {rewardId}
+// Fields:
+//   - title: string (required)
+//   - description: string (optional)
+//   - cost: number (required)
+//   - type: string (required, enum: coupon, giftcard, badge)
+//   - imageUrl: string (optional)
+// ===============================================================
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function isAdmin() {
+      return isAuthenticated() && 
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+         (request.auth.token.email == "amannakashe.12@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['name', 'email', 'points', 'recycledItems', 'ecoScore', 'totalCarbonSaved']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.email is string && data.email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$") &&
+             data.points is number &&
+             data.recycledItems is number &&
+             data.ecoScore is number &&
+             data.totalCarbonSaved is number &&
+             (!('dailyChallenge' in data) || (
+               data.dailyChallenge is map &&
+               data.dailyChallenge.type is string &&
+               data.dailyChallenge.target is number &&
+               data.dailyChallenge.current is number &&
+               data.dailyChallenge.lastReset is string &&
+               data.dailyChallenge.completed is bool
+             ));
+    }
+
+    function isValidWasteScan(data) {
+      return data.keys().hasAll(['userId', 'wasteType', 'timestamp', 'status']) &&
+             data.userId == request.auth.uid &&
+             data.wasteType in ['plastic', 'paper', 'glass', 'metal', 'organic'] &&
+             data.status in ['pending', 'verified', 'rejected'];
+    }
+
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data);
+      allow update: if (isOwner(userId) && isValidUser(request.resource.data)) || isAdmin();
+    }
+
+    match /wasteScans/{scanId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && isValidWasteScan(request.resource.data);
+      allow update: if isAdmin();
+    }
+
+    match /bins/{binId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated();
+      allow update, delete: if isAdmin();
+    }
+
+    match /rewards/{rewardId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+  }
+}
